@@ -2,6 +2,40 @@
 
 A redesign of apslsolutions.co.in with an interactive 3D hero, scroll animations, a product catalogue fed from a database, and an admin panel where the client adds, edits and deletes products.
 
+## Screenshots
+
+Captured from the running frontend at 1600×900, in [`docs/screenshots/`](docs/screenshots/).
+
+### Home
+
+"Accurate surveying built to perform" — GNSS receivers, total stations, SLAM scanners, hydrography systems, survey drones and software, with the Satlab Geosolutions and Surveyaan distributor badge.
+
+![APSL home page with a GNSS receiver over a satellite illustration](docs/screenshots/hero.webp)
+
+### Highlights
+
+![Counter row beneath the hero](docs/screenshots/highlights.webp)
+
+### Solutions
+
+"Technology that powers every project" — Surveying Instruments, GNSS Solutions, Scanning Solutions, Drone Solutions, then Software and Marine & Water Resources, each card listing its technologies.
+
+| Solutions | Continued |
+|---|---|
+| ![First four solution cards](docs/screenshots/solutions.webp) | ![Software and marine solution cards](docs/screenshots/solutions-more.webp) |
+
+### Industries
+
+Construction & Infrastructure, Mining & Quarrying, Oil, Gas & Energy, Highways & Transport, Surveying & Mapping, Water Resources & Environment.
+
+![Industry grid](docs/screenshots/industries.webp)
+
+### Enquiry and footer
+
+![Ready to start your next project call to action above the footer](docs/screenshots/contact.webp)
+
+> These are the **frontend rendering on its own**. The product catalogue is fed from the database, so the live catalogue pages will differ from what the dev server shows without the API. The hero headline types itself in — capture it after the animation finishes, or the screenshot catches half a word.
+
 ## Tech stack (and why)
 
 | Layer | Choice | Why it suits a 3D site |
