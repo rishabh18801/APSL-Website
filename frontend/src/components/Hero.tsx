@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAsync } from '../lib/hooks';
 
 // Fallback slideshow, used until slides are added in the admin panel.
 // Each slide carries its own headline, typed out as the background changes.
 // `lead` is the plain first line, `accent` the gradient second line.
+// `category` is the catalogue slug the slide's pill links to.
 const HERO_SLIDES = [
   {
     src: '/hero/hero-gnss-banner.webp',
@@ -15,6 +16,7 @@ const HERO_SLIDES = [
     alt: 'Satlab GNSS receivers and CORS reference station with satellite signal arcs',
     lead: 'Measure the world',
     accent: 'with precision',
+    category: 'gnss-receivers',
   },
   {
     src: '/hero/hero-total-stations-banner.webp',
@@ -22,6 +24,7 @@ const HERO_SLIDES = [
     alt: 'Total stations for accurate construction and engineering surveying',
     lead: 'Accurate surveying',
     accent: 'built to perform',
+    category: 'total-stations',
   },
   {
     src: '/hero/hero-drones-banner.webp',
@@ -29,6 +32,7 @@ const HERO_SLIDES = [
     alt: 'Surveyaan mapping drones for aerial surveying and photogrammetry',
     lead: 'Survey every site',
     accent: 'from the sky',
+    category: 'survey-drones',
   },
   {
     src: '/hero/hero-software-banner.webp',
@@ -36,8 +40,33 @@ const HERO_SLIDES = [
     alt: 'Surveying and mapping software suites for CAD, GIS, and road design',
     lead: 'Precision data,',
     accent: 'smarter mapping',
+    category: 'surveying-mapping-software',
   },
 ];
+
+// Admin-authored slides carry only a label, so the catalogue category is
+// matched from it by shared word stems ("Survey Software" → "Surveying &
+// Mapping Software"). With no confident match the pill falls back to a
+// catalogue search for the label, which still lands on relevant products.
+function matchCategory(label: string, categories: { slug: string; name: string }[]) {
+  const words = (s: string) => s.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  const wanted = words(label);
+  if (!wanted.length) return '';
+  let best = { slug: '', score: 0 };
+  for (const c of categories) {
+    const have = words(c.name);
+    const score = wanted.filter((w) =>
+      have.some((h) => h === w || (w.length > 3 && h.startsWith(w)) || (h.length > 3 && w.startsWith(h))),
+    ).length;
+    if (score > best.score) best = { slug: c.slug, score };
+  }
+  return best.score > 0 ? best.slug : '';
+}
+
+function productsHref(label: string, category: string | undefined, categories: { slug: string; name: string }[]) {
+  const slug = category || matchCategory(label, categories);
+  return slug ? `/products?category=${encodeURIComponent(slug)}` : `/products?q=${encodeURIComponent(label)}`;
+}
 
 const TYPE_SPEED = 55; // ms per character
 
@@ -76,8 +105,11 @@ export function Hero() {
   const { data } = useAsync(() => api.heroSlides().catch(() => []), []);
   const slides =
     data && data.length
-      ? data.map((s) => ({ src: s.image, label: s.label, alt: s.alt, lead: s.lead, accent: s.accent }))
+      ? data.map((s) => ({ src: s.image, label: s.label, alt: s.alt, lead: s.lead, accent: s.accent, category: undefined }))
       : HERO_SLIDES;
+
+  // Used to turn each slide's label into a catalogue link.
+  const { data: categories } = useAsync(() => api.categories().catch(() => []), []);
 
   // Guard the index against a shorter list arriving from the API.
   const index = Math.min(active, slides.length - 1);
@@ -95,8 +127,13 @@ export function Hero() {
   }, [reduce, slides.length]);
 
   return (
+    // The stats bar below overlaps this section by 2.5rem and stands about
+    // 6rem tall, so the hero stops short of the fold to leave it room. The
+    // height is keyed to the viewport HEIGHT: the desktop zoom lock sizes rem
+    // from viewport width, so the old 42rem floor grew past the fold on wide
+    // screens and clipped the stats.
     <section
-      className="relative flex min-h-[100svh] items-center overflow-hidden bg-ink-950 pt-16 [@media(hover:hover)and(pointer:fine)]:min-h-[42rem]"
+      className="relative flex min-h-[calc(100svh-6rem)] items-center overflow-hidden bg-ink-950 pt-16 [@media(hover:hover)and(pointer:fine)]:min-h-[calc(100svh-7rem)]"
     >
       <motion.div style={{ y }} className="absolute inset-0">
         {slides.map((slide, idx) => {
@@ -139,10 +176,7 @@ export function Hero() {
           transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
           className="max-w-2xl"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/75 backdrop-blur-md">
-            <ShieldCheck className="h-4 w-4 text-signal" /> Authorised distributor · Satlab Geosolutions (Sweden) &amp; Surveyaan
-          </span>
-          <h1 className="mt-6 min-h-[2.2em] font-quote text-4xl leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-6xl">
+          <h1 className="min-h-[2.2em] font-quote text-4xl leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-6xl">
             <span className="sr-only">{`${slide.lead} ${slide.accent}`}</span>
             <span aria-hidden>
               <span className="font-light">{typedLead}</span>
@@ -170,19 +204,23 @@ export function Hero() {
       <div className="container-x pointer-events-none absolute inset-x-0 bottom-20 z-10 flex items-end justify-between">
         <div className="hidden sm:block" aria-hidden />
         <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-full border border-white/15 bg-ink-950/70 p-1.5 shadow-sm backdrop-blur-md">
+          {/* Each pill opens that category in the catalogue. Hovering or
+              focusing it brings up the matching background first, so the
+              slideshow control is kept without costing the pill its click. */}
           {slides.map((slide, idx) => (
-            <button
+            <Link
               key={slide.src}
-              type="button"
-              onClick={() => setActive(idx)}
-              aria-label={`Show ${slide.label} background`}
-              aria-pressed={idx === index}
+              to={productsHref(slide.label, slide.category, categories ?? [])}
+              onMouseEnter={() => setActive(idx)}
+              onFocus={() => setActive(idx)}
+              aria-label={`See ${slide.label} products`}
+              aria-current={idx === index ? 'true' : undefined}
               className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                 idx === index ? 'bg-signal text-white shadow-sm' : 'text-white/65 hover:text-white'
               }`}
             >
               {slide.label}
-            </button>
+            </Link>
           ))}
         </div>
       </div>

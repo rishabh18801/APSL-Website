@@ -36,8 +36,6 @@ const link = 'text-sm text-white/65 transition hover:text-signal';
 export function Footer() {
   return (
     <footer className="relative bg-ink-950 text-white">
-      <div className="grid-bg pointer-events-none absolute inset-0 opacity-[0.06]" aria-hidden />
-
       <div className="container-x relative grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-4">
           <Logo dark />

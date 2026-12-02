@@ -47,8 +47,6 @@ export function PageHero({
           <div className="h-full w-full bg-signal" />
         </div>
       )}
-      <div className="grid-bg pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden />
-
       <div className="container-x relative py-14 sm:py-20">
         {breadcrumb && (
           <nav className="mb-5 flex items-center gap-1.5 text-xs text-white/55" aria-label="Breadcrumb">

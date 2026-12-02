@@ -1,6 +1,4 @@
 import { Link } from 'react-router-dom';
-import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
-import { useRef } from 'react';
 import { ArrowRight, Globe2, Phone, Users, CheckCircle2 } from 'lucide-react';
 import { WhatsAppIcon } from '../components/WhatsAppIcon';
 import { Hero } from '../components/Hero';
@@ -15,15 +13,6 @@ import { company, whatsappLink } from '../lib/company';
 // the client's live site, apslsolutions.co.in. (Typos in the original copy —
 // "dta", "Accurte", "Continiously", "lsting" — have been corrected.)
 const stats = company.stats;
-
-const solutions = [
-  { title: 'Surveying Instruments', text: 'High-precision instruments for accurate data collection and mapping.', tags: ['Total stations', 'Levels', 'Theodolites'] },
-  { title: 'GNSS Solutions', text: 'Advanced GNSS systems for real-time positioning and navigation.', tags: ['RTK', 'CORS', 'DGPS'] },
-  { title: 'Scanning Solutions', text: '3D laser scanning systems for detailed and accurate site documentation.', tags: ['SLAM', 'LiDAR', 'Point cloud'] },
-  { title: 'Drone Solutions', text: 'Aerial imaging and data capture solutions for smarter decisions.', tags: ['Surveyaan', 'Photogrammetry', 'PPK'] },
-  { title: 'Software Solutions', text: 'Powerful software for design, analysis and project management.', tags: ['AutoPlotter', 'AutoRoads', 'GIS'] },
-  { title: 'Marine & Water Resources', text: 'Echo sounders, sonar and unmanned boats for hydrographic survey.', tags: ['Echo sounder', 'USV', 'Sonar'] },
-];
 
 // `slug` matches the section anchors on the Industries page.
 const industries = [
@@ -123,11 +112,23 @@ function Categories() {
   );
 }
 
+// The API orders featured products by category then name. These slugs are
+// pulled to the front of that list, in this order, so the client's priority
+// instruments lead the row. A slug that is not featured (or not in the
+// catalogue) is simply skipped.
+const FEATURED_FIRST = ['satlab-slt12-total-station', 'road-estimator-software'];
+
 function Featured() {
-  const { data, loading, error } = useAsync(() => api.products({ featured: true }), []);
+  const { data: raw, loading, error } = useAsync(() => api.products({ featured: true }), []);
+  const data = raw && [...raw].sort((a, b) => {
+    const rank = (slug: string) => {
+      const i = FEATURED_FIRST.indexOf(slug);
+      return i === -1 ? FEATURED_FIRST.length : i;
+    };
+    return rank(a.slug) - rank(b.slug);
+  });
   return (
     <section className="relative py-14 sm:py-20">
-      <div className="grid-bg absolute inset-0 opacity-50 [mask-image:linear-gradient(to_bottom,transparent,black,transparent)]" />
       <div className="container-x relative">
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <SectionHeading eyebrow="Featured" title="Flagship instruments" />
@@ -145,36 +146,6 @@ function Featured() {
           ))}
         </div>
       </div>
-    </section>
-  );
-}
-
-function Solutions() {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
-  const x = useTransform(scrollYProgress, [0, 1], reduce ? ['0%', '0%'] : ['8%', '-8%']);
-  return (
-    <section id="solutions" ref={ref} className="scroll-mt-16 overflow-hidden py-14 sm:py-20">
-      <div className="container-x">
-        <SectionHeading eyebrow="Our solutions" title="Technology that powers every project" text="We help you pick the right instrument stack for the job, and stay with you after delivery." />
-      </div>
-      <motion.div style={{ x }} className="container-x mt-10 grid gap-5 md:grid-cols-2">
-        {solutions.map((s, i) => (
-          <Reveal key={s.title} delay={i * 0.06}>
-            <div className="group relative h-full overflow-hidden rounded-3xl border border-sand bg-gradient-to-br from-paper to-cream p-7 shadow-sm">
-              <span className="font-display text-5xl font-bold text-ink-900/10 transition group-hover:text-signal/25">0{i + 1}</span>
-              <h3 className="mt-2 text-xl font-semibold">{s.title}</h3>
-              <p className="mt-3 text-mist">{s.text}</p>
-              <div className="mt-6 flex flex-wrap gap-2">
-                {s.tags.map((t) => (
-                  <span key={t} className="rounded-full border border-sand px-3 py-1 text-xs text-copy">{t}</span>
-                ))}
-              </div>
-            </div>
-          </Reveal>
-        ))}
-      </motion.div>
     </section>
   );
 }
@@ -206,6 +177,70 @@ function Rental() {
           </div>
         </div>
       </Reveal>
+    </section>
+  );
+}
+
+// Client logos supplied by the client (LOGO.pptx), normalised to uniform
+// tiles in `public/clients/`. Each keeps its own background colour, so the
+// institutional marks are not altered.
+const clients = [
+  { name: 'Indian Institute of Technology Bombay', img: '/clients/iit-bombay.png' },
+  { name: 'Indian Institute of Technology Roorkee', img: '/clients/iit-roorkee.png' },
+  { name: 'Indian Institute of Technology (BHU) Varanasi', img: '/clients/iit-bhu-varanasi.png' },
+  { name: 'Indian Institute of Technology Jammu', img: '/clients/iit-jammu.png' },
+  { name: 'Nalanda University', img: '/clients/nalanda-university.png' },
+  { name: 'Archaeological Survey of India', img: '/clients/archaeological-survey-of-india.png' },
+  { name: 'Government of Andhra Pradesh', img: '/clients/govt-andhra-pradesh.png' },
+  { name: 'Bhoomi Karnataka Land Records', img: '/clients/bhoomi-karnataka-land-records.png' },
+  { name: 'Madhya Pradesh Land Records', img: '/clients/madhya-pradesh-land-records.png' },
+  { name: 'Karnataka State Remote Sensing Applications Centre', img: '/clients/ksrsac.png' },
+  { name: 'Irrigation Works, Government of Punjab', img: '/clients/irrigation-works-punjab.png' },
+  { name: 'Higher Education, Government of Uttarakhand', img: '/clients/higher-education-uttarakhand.png' },
+  { name: 'Haryana Skill Development Mission', img: '/clients/haryana-skill-development-mission.png' },
+  { name: 'Tata', img: '/clients/tata.png' },
+  { name: 'Adani', img: '/clients/adani.png' },
+  { name: 'Aditya Birla Hindalco', img: '/clients/aditya-birla-hindalco.png' },
+  { name: 'Patanjali', img: '/clients/patanjali.png' },
+];
+
+function Clients() {
+  return (
+    <section id="clients" className="scroll-mt-16 overflow-hidden py-14 sm:py-20">
+      <div className="container-x">
+        <SectionHeading
+          eyebrow="Our clients"
+          title="Trusted by India's institutions and industry"
+          text="IITs and central research bodies, state land-records and irrigation departments, and some of the country's largest industrial groups rely on instruments supplied, calibrated and supported by APSL."
+        />
+      </div>
+      {/* The row scrolls on its own; the list is rendered twice so the
+          -50% translation loops seamlessly. Hover pauses it, and visitors
+          who prefer reduced motion get a row they can scroll by hand. */}
+      <div className="group relative mt-10 motion-reduce:overflow-x-auto">
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-paper to-transparent sm:w-24" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-paper to-transparent sm:w-24" />
+        <div className="flex w-max animate-marquee items-center gap-4 group-hover:[animation-play-state:paused] motion-reduce:animate-none sm:gap-5">
+          {[...clients, ...clients].map((c, i) => (
+            <div
+              key={i}
+              className="aspect-[9/5] w-36 shrink-0 overflow-hidden rounded-2xl border border-sand shadow-sm sm:w-44"
+              aria-hidden={i >= clients.length}
+            >
+              <img
+                src={c.img}
+                alt={i < clients.length ? c.name : ''}
+                title={c.name}
+                loading="lazy"
+                decoding="async"
+                width={360}
+                height={200}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
@@ -272,7 +307,7 @@ export default function Home() {
       <div className="mt-12"><Marquee /></div>
       <Categories />
       <Featured />
-      <Solutions />
+      <Clients />
       <Industries />
       <Rental />
       <section className="container-x pb-10">
