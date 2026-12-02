@@ -126,6 +126,34 @@ export function Hero() {
     return () => window.clearInterval(timer);
   }, [reduce, slides.length]);
 
+  // One definition, placed twice: in the flow of the copy on phones and
+  // floated over the artwork from `sm` up. Only one is ever rendered, the
+  // other is display:none, so screen readers see a single set of links.
+  // `flex-nowrap` + `overflow-x-auto` keeps it to one line at any width
+  // rather than wrapping into a second row.
+  const pillBar = (
+    <div className="pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-full border border-white/15 bg-ink-950/70 p-1.5 shadow-sm backdrop-blur-md [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* Each pill opens that category in the catalogue. Hovering or focusing
+          it brings up the matching background first, so the slideshow control
+          is kept without costing the pill its click. */}
+      {slides.map((slide, idx) => (
+        <Link
+          key={slide.src}
+          to={productsHref(slide.label, slide.category, categories ?? [])}
+          onMouseEnter={() => setActive(idx)}
+          onFocus={() => setActive(idx)}
+          aria-label={`See ${slide.label} products`}
+          aria-current={idx === index ? 'true' : undefined}
+          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition ${
+            idx === index ? 'bg-signal text-white shadow-sm' : 'text-white/65 hover:text-white'
+          }`}
+        >
+          {slide.label}
+        </Link>
+      ))}
+    </div>
+  );
+
   return (
     // The stats bar below overlaps this section by 2.5rem and stands about
     // 6rem tall, so the hero stops short of the fold to leave it room. The
@@ -169,7 +197,9 @@ export function Hero() {
       {/* Light vertical blend into the page above and below. */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ink-950/60 via-transparent to-ink-950" />
 
-      <motion.div style={{ opacity: fade }} className="container-x relative z-10 pb-28 pt-6">
+      {/* `pb-28` reserves room for the floating pill bar; on phones the bar is
+          in the flow above, so the tail padding comes back down. */}
+      <motion.div style={{ opacity: fade }} className="container-x relative z-10 pb-14 pt-6 sm:pb-28">
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -198,31 +228,16 @@ export function Hero() {
               Get enquiry
             </Link>
           </div>
+          <div className="mt-8 sm:hidden">{pillBar}</div>
         </motion.div>
       </motion.div>
 
-      <div className="container-x pointer-events-none absolute inset-x-0 bottom-20 z-10 flex items-end justify-between">
-        <div className="hidden sm:block" aria-hidden />
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-full border border-white/15 bg-ink-950/70 p-1.5 shadow-sm backdrop-blur-md">
-          {/* Each pill opens that category in the catalogue. Hovering or
-              focusing it brings up the matching background first, so the
-              slideshow control is kept without costing the pill its click. */}
-          {slides.map((slide, idx) => (
-            <Link
-              key={slide.src}
-              to={productsHref(slide.label, slide.category, categories ?? [])}
-              onMouseEnter={() => setActive(idx)}
-              onFocus={() => setActive(idx)}
-              aria-label={`See ${slide.label} products`}
-              aria-current={idx === index ? 'true' : undefined}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                idx === index ? 'bg-signal text-white shadow-sm' : 'text-white/65 hover:text-white'
-              }`}
-            >
-              {slide.label}
-            </Link>
-          ))}
-        </div>
+      {/* From `sm` up the bar floats over the artwork, bottom-right as before.
+          It is hidden on phones, where the in-flow copy above is used instead:
+          four pills wrap to two rows at that width, and an absolute bar grows
+          upward over the headline. */}
+      <div className="container-x pointer-events-none absolute inset-x-0 bottom-20 z-10 hidden items-end justify-end sm:flex">
+        {pillBar}
       </div>
     </section>
   );
